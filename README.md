@@ -1,7 +1,7 @@
 # Advanced Sound Manager for Racket
 
 > [!CAUTION]
-> This is ONLY for Windows CURRENTLY.
+> This is ONLY for Windows CURRENTLY.  
 > macOS & Linux contributions / PRs are always welcome!
 
 Japanese section is [available](#目次) in below this section.
@@ -69,7 +69,7 @@ This project is released under the MIT License.
 # Advanced Sound Manager for Racket
 
 > [!CAUTION]
-> 現在はWindowsでしか使用できません。 
+> 現在はWindowsでしか使用できません。   
 > macOS / Linux 向けの対応コード（PR）の投稿を歓迎しています。お気軽にどうぞ！
 
 ## 目次
