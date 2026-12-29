@@ -1,0 +1,47 @@
+name: Racket audio
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  playback:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      ALSOFT_DRIVERS: "null"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: Bogdanp/setup-racket@v1.16
+        with:
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+          version: stable
+          distribution: full
+          variant: CS
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenal1 libsndfile1
+      - name: Install macOS libraries
+        if: runner.os == 'macOS'
+        run: brew install openal-soft libsndfile
+      - uses: msys2/setup-msys2@v2
+        if: runner.os == 'Windows'
+        id: msys
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-openal mingw-w64-ucrt-x86_64-libsndfile
+      - name: Make Windows libraries available to Racket
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Join-Path '${{ steps.msys.outputs.msys2-location }}' 'ucrt64/bin' >> $env:GITHUB_PATH
+      - run: raco pkg install --auto --batch --link --name advanced-sound-manager-for-racket "${{ github.workspace }}"
+      - run: raco test -x .
+      - name: Import the installed collection from another directory
+        working-directory: ${{ runner.temp }}
+        run: racket -e '(require advanced-sound-manager) (unless (procedure? make-sound) (exit 1))'
