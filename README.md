@@ -1,129 +1,85 @@
 # Advanced Sound Manager for Racket
 
-> [!CAUTION]
-> This is ONLY for Windows CURRENTLY.  
-> macOS & Linux contributions / PRs are always welcome!
+[日本語](README.ja.md) · [Interactive example](examples/player.rkt) · [MIT license](LICENSE)
 
-Japanese section is [available](#目次) in below this section.
+Play sound effects over background audio on Windows, macOS and Linux. Each sound has its own volume, playback position and loop setting. You can pause a loop, play another sound, and resume the first one where it left off.
 
-## Table of Contents
+## Install
 
-1. [Summary](#summary)
-2. [Background of Development](#background-of-development)
-3. [Features](#features)
-4. [Usage](#usage)
-5. [Installation](#installation)
-6. [LICENSE](#license)
+Install [Racket](https://racket-lang.org/) and the native libraries for your platform. The library uses [libsndfile](https://libsndfile.github.io/libsndfile/) to decode files and [OpenAL Soft](https://openal-soft.org/) to mix and play them. No C compiler is needed.
 
-## Summary
+| Platform | Native libraries |
+| --- | --- |
+| Debian / Ubuntu | `sudo apt install libopenal1 libsndfile1` |
+| macOS with Homebrew | `brew install openal-soft libsndfile` |
+| Windows x64 with [MSYS2](https://www.msys2.org/) | In UCRT64, run `pacman -S mingw-w64-ucrt-x86_64-openal mingw-w64-ucrt-x86_64-libsndfile`. Add `C:\msys64\ucrt64\bin` to the PATH used by Racket. |
 
-Advanced Sound Manager for Racket is a custom sound playback library.  
-It extends the basic sound playback capabilities of Racket on Windows, adding essential features like stopping audio, seamless looping, and safe resource disposal to prevent background zombie processes.  
+Match the libraries to your Racket architecture. Restart DrRacket after changing PATH. Install the package directly from GitHub:
 
-## Background of Development  
-
-This project started during game development with Racket in the summer of 2025.  
-I realized that the default sound playback function was inconvenient because once a sound started playing, it couldn't be stopped.  
-To solve this, I traced back the original definitions, analyzed the underlying structure, and rewrote the implementation from scratch to gain full control over the audio.  
-
-## Features
-
-1. Play and Stop Audio at ANY TIME
-2. Seamless Looping Support
-
-## Usage  
-
-Here is a basic example of how to use the sound manager:
-
-```racket
-#lang racket
-
-(require "sound-manager.rkt")
-
-;; Create a sound manager instance
-;; (make-sound-manager path async? loop?)
-(define my-bgm (make-sound-manager "bgm.mp3" #t #t))
-
-;; Play the sound
-(play-sound-manager my-bgm)
-
-;; Change loop setting while playing
-(loop-sound-manager my-bgm #f)
-
-;; Stop the sound
-(stop-sound-manager my-bgm)
+```sh
+raco pkg install --auto https://github.com/oz-coden/advanced-sound-manager-for-racket.git
 ```
 
-## Installation
+## Play a file
 
-Download `sound-manager.rkt` and `sound-win.rkt` from this repository and place them in the same folder, and add them to your project directory.  
-Then, just require it in your script:
-`(require "sound-manager.rkt")`
-
-## LICENSE
-
-This project is released under the MIT License.
-
----
-
-# Advanced Sound Manager for Racket
-
-> [!CAUTION]
-> 現在はWindowsでしか使用できません。   
-> macOS / Linux 向けの対応コード（PR）の投稿を歓迎しています。お気軽にどうぞ！
-
-## 目次
-
-1. [概要](#概要)
-2. [開発背景](#開発背景)
-3. [機能](#機能)
-4. [使い方](#使い方)
-5. [導入方法](#導入方法)
-6. [ライセンス](#ライセンス)
-
-## 概要
-
-Racket用の拡張サウンドマネージャーです。これは、Windows 上の Racket の基本的なサウンド再生機能を拡張し、標準機能では難しかった「音声の停止」「シームレスなループ再生」を実現しています。
-
-## 開発背景
-
-2025年の夏頃、Racketを使ってゲーム開発を行っていた際に、標準の音声再生機能では「一度再生した音を途中で止められない」という不便なところからこのプロジェクトを始めました。  
-この問題を解決するため、元の定義を遡って調査し、その内部構造を分析した上で、オーディオをより高度に完全に制御できるよう、実装を書き直すことにしました。
-
-## 機能
-
-1. 任意のタイミングでの音楽の再生と停止
-2. シームレスなループ再生
-
-## 使い方
-
-以下は基本的な使い方のサンプルです。
+Save this as `play.rkt` and run `racket play.rkt "path/to/a sound.wav"`. The program waits for playback to finish and releases the sound even if the callback raises an exception.
 
 ```racket
-#lang racket
+#lang racket/base
+(require advanced-sound-manager)
 
-(require "sound-manager.rkt")
-
-;; サウンドマネージャーのインスタンスを生成
-;; (make-sound-manager ファイルパス 非同期再生か ループするか)
-(define my-bgm (make-sound-manager "bgm.mp3" #t #t))
-
-;; 音声を再生
-(play-sound-manager my-bgm)
-
-;; 再生中にループ設定を切り替える
-(loop-sound-manager my-bgm #f)
-
-;; 音声を停止
-(stop-sound-manager my-bgm)
-
+(call-with-sound (vector-ref (current-command-line-arguments) 0)
+  (lambda (s) (sound-play! s #:wait? #t)))
 ```
 
-## 導入方法
+In a game, keep the sounds around between events. Here is a short example with two local files.
 
-本リポジトリから `sound-manager.rkt` と `sound-win.rkt` をダウンロードし、これらを同じフォルダに配置し、プロジェクトフォルダに配置してください。  
-あとはスクリプト内で `(require "sound-manager.rkt")` と記述するだけで使用できます。
+```racket
+#lang racket/base
+(require advanced-sound-manager)
 
-## ライセンス
+(call-with-sound "music.ogg" #:loop? #t #:volume 0.35
+  (lambda (music)
+    (call-with-sound "click.wav"
+      (lambda (effect)
+        (sound-play! music)
+        (sound-play! effect #:wait? #t)
+        (sound-pause! music)
+        (set-sound-volume! music 0.6)
+        (set-sound-loop! music #f)
+        (sound-resume! music)
+        (sleep 1)))))
+```
 
-This project is released under the MIT License.
+For interactive controls, run `racket examples/player.rkt "path/to/sound.wav"` from a checkout. Enter `pause`, `resume`, `play`, `stop`, `loop`, a volume such as `0.3`, or `quit`.
+
+## API
+
+| Call | Behavior |
+| --- | --- |
+| `(make-sound path #:loop? loop? #:volume level)` | Returns a stopped sound. Both keywords are optional and default to `#f` and `1.0`. |
+| `(call-with-sound path proc #:loop? loop? #:volume level)` | Calls `proc` with a sound and closes it when the callback exits. Leaving the callback stops any ongoing playback. |
+| `(sound? value)` | Recognizes a sound, including a closed one. |
+| `(sound-play! s #:wait? wait?)` | Starts from the beginning. Returns immediately by default. With `#:wait? #t`, waits until this play ends, stops, closes or is replaced by another play. Pausing keeps the caller waiting. |
+| `(sound-pause! s)` / `(sound-resume! s)` | Pauses playback or resumes a paused sound. Resuming a stopped sound has no effect. |
+| `(sound-stop! s)` | Stops playback and keeps the sound ready for reuse. |
+| `(sound-state s)` | Returns `'stopped`, `'playing`, `'paused` or `'closed`. |
+| `(sound-loop? s)` / `(set-sound-loop! s boolean)` | Reads or changes looping, including during playback. |
+| `(sound-volume s)` / `(set-sound-volume! s level)` | Reads or changes linear gain from 0 to 1. |
+| `(sound-close! s)` | Stops and frees this sound. Repeated closes are safe. After close, only `sound?`, `sound-state` and `sound-close!` accept the sound. |
+
+## Lifetime and formats
+
+- Keep a reference to each playing sound. Replaying the same handle restarts it. Create separate handles to overlap the same effect.
+- A loop with `#:wait? #t` needs another thread to stop it or disable looping. Use the default nonblocking mode in an event handler.
+- A sound holds decoded 16-bit mono or stereo PCM. One minute of stereo at 44.1 kHz uses about 10.1 MiB per sound, with additional temporary memory during loading. The limit is 256 MiB of decoded PCM per sound. Long files are loaded in full.
+- Use PCM WAV for portability. Ogg Vorbis, FLAC and MP3 support depends on the installed libsndfile build. A missing file, decoding failure or unavailable output raises an exception.
+- Use `sound-close!` or `call-with-sound` for predictable cleanup. Custodian shutdown and garbage collection provide backup cleanup. Closing the last sound releases the shared audio device.
+
+## Migrating from the Windows version
+
+Replace the two copied files with the package and use `(require advanced-sound-manager)`. Replace `(make-sound-manager path async? loop?)` with `(make-sound path #:loop? loop?)`. The old synchronous mode is now `(sound-play! s #:wait? #t)`. Use `sound-stop!`, `set-sound-loop!` and `sound-loop?` for the remaining controls.
+
+## Development
+
+From the repository root, run `raco test -x .` with the native libraries installed. Tests render generated PCM through the OpenAL Soft loopback mixer in memory. The CI matrix also runs a real-time playback test with `ALSOFT_DRIVERS=null`. No audio hardware or downloaded audio files are needed.
