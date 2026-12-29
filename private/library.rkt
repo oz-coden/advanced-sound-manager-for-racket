@@ -6,15 +6,13 @@
 
 ;; Keep require usable for documentation and package setup on machines without
 ;; the audio libraries. Only the first operation that needs a library fails.
-(define (load-library windows mac unix)
+(define (load-library windows formula dylib soname)
   (define candidates
     (case (system-type)
       [(windows) windows]
-      [(macosx) (for*/list ([dir '("/opt/homebrew/opt/" "/usr/local/opt/")]
-                            [file (in-list mac)])
-                  (string-append dir file))]
-      [else unix]))
-  (for/or ([name (in-list (if (eq? (system-type) 'macosx)
-                              (append candidates unix)
-                              candidates))])
+      [(macosx) (list (build-path "/opt/homebrew/opt" formula "lib" dylib)
+                      (build-path "/usr/local/opt" formula "lib" dylib)
+                      dylib)]
+      [else (list soname)]))
+  (for/or ([name (in-list candidates)])
     (ffi-lib name #:fail (lambda () #f))))

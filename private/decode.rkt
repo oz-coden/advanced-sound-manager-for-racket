@@ -10,8 +10,7 @@
 
 (define sndfile
   (load-library '("libsndfile-1.dll" "sndfile.dll")
-                '("libsndfile/lib/libsndfile.1.dylib")
-                '("libsndfile.so.1" "libsndfile.1.dylib")))
+                "libsndfile" "libsndfile.1.dylib" "libsndfile.so.1"))
 
 (define-ffi-definer define-sf sndfile #:default-make-fail make-not-available)
 (define-cstruct _sf-info ([frames _int64] [rate _int] [channels _int]
@@ -28,9 +27,9 @@
 
 (define (decode-file path)
   (unless (file-exists? path)
-    (raise-arguments-error 'make-sound-manager "audio file does not exist" "path" path))
+    (raise-arguments-error 'make-sound "audio file does not exist" "path" path))
   (unless sndfile
-    (error 'make-sound-manager "could not load libsndfile (see README for installation)"))
+    (error 'make-sound "could not load libsndfile (see README for installation)"))
   (define info (make-sf-info 0 0 0 0 0 0))
   (define handle #f)
   (dynamic-wind
@@ -40,18 +39,18 @@
                (sf_wchar_open (path->string path) SFM_READ info)
                (sf_open path SFM_READ info)))
      (unless handle
-       (error 'make-sound-manager "cannot decode ~a: ~a" path (sf_strerror #f))))
+       (error 'make-sound "cannot decode ~a: ~a" path (sf_strerror #f))))
    (lambda ()
      (define frames (sf-info-frames info))
      (define channels (sf-info-channels info))
      (define rate (sf-info-rate info))
      (unless (and (positive? frames) (positive? rate) (memv channels '(1 2)))
-       (error 'make-sound-manager "expected nonempty mono or stereo audio: ~a" path))
+       (error 'make-sound "expected nonempty mono or stereo audio: ~a" path))
      (define size (* 2 frames channels))
      (when (> size max-pcm-bytes)
-       (error 'make-sound-manager "decoded audio exceeds 256 MiB: ~a" path))
+       (error 'make-sound "decoded audio exceeds 256 MiB: ~a" path))
      (define pcm (make-bytes size))
      (unless (= frames (sf_readf_short handle pcm frames))
-       (error 'make-sound-manager "incomplete audio data in ~a: ~a" path (sf_strerror handle)))
+       (error 'make-sound "incomplete audio data in ~a: ~a" path (sf_strerror handle)))
      (clip pcm channels rate))
    (lambda () (sf_close handle))))

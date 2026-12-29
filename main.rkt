@@ -9,8 +9,8 @@
          sound-play! sound-pause! sound-resume! sound-stop! sound-close!
          sound-state sound-loop? set-sound-loop! sound-volume set-sound-volume!)
 
-;; The native mixer runs on its own thread. Only state transitions are atomic.
-;; Neither file decoding nor the wait for playback holds the Racket scheduler.
+;; The native mixer runs on its own thread. Keep file decoding and the
+;; wait for playback outside of the atomic state transitions.
 (struct sound ([voice #:mutable] [looping? #:mutable] [gain #:mutable]
                [generation #:mutable] [unregister #:mutable]))
 

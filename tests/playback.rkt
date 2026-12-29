@@ -2,6 +2,7 @@
 
 (require rackunit
          "../main.rkt"
+         (only-in (submod "../private/openal.rkt" test-support) open-output)
          "audio.rkt")
 
 (define (level [n 1024]) (loudness (render n)))
@@ -85,6 +86,21 @@
     (for ([volume (list -0.1 1.01 +inf.0 +nan.0 "loud")])
       (check-exn exn:fail:contract? (lambda () (make-sound "stereo.wav" #:volume volume))))
     (check-exn exn:fail:contract? (lambda () (make-sound "stereo.wav" #:loop? 1)))
+    (check-false (mixer-open?)))
+
+  (test-case "a failed open releases resources and allows a retry"
+    (parameterize ([open-output (lambda () (values #f #f))])
+      (check-exn #rx"could not open an audio output" (lambda () (make-sound "stereo.wav"))))
+    (check-false (mixer-open?))
+    (define c (make-custodian))
+    (custodian-shutdown-all c)
+    (parameterize ([current-custodian c])
+      (check-exn #rx"custodian has shut down" (lambda () (make-sound "stereo.wav"))))
+    (check-false (mixer-open?))
+    (call-with-sound "stereo.wav"
+      (lambda (s)
+        (sound-play! s)
+        (check-true (> (level) 1000))))
     (check-false (mixer-open?)))
 
   (test-case "close is idempotent and all playback controls reject a closed sound"

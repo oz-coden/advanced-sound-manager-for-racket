@@ -11,8 +11,7 @@
 
 (define al
   (load-library '("libopenal-1.dll" "soft_oal.dll" "OpenAL32.dll")
-                '("openal-soft/lib/libopenal.1.dylib")
-                '("libopenal.so.1" "libopenal.1.dylib")))
+                "openal-soft" "libopenal.1.dylib" "libopenal.so.1"))
 (define-ffi-definer define-al al #:default-make-fail make-not-available)
 (define-al alcOpenDevice (_fun _pointer -> _pointer))
 (define-al alcCloseDevice (_fun _pointer -> _int8))
@@ -50,13 +49,13 @@
 
 (define (open-mixer)
   (unless al
-    (error 'make-sound-manager "could not load OpenAL Soft (see README for installation)"))
+    (error 'make-sound "could not load OpenAL Soft (see README for installation)"))
   (define-values (device attributes) ((open-output)))
-  (unless device (error 'make-sound-manager "OpenAL Soft could not open an audio output"))
+  (unless device (error 'make-sound "OpenAL Soft could not open an audio output"))
   (define context (alcCreateContext device attributes))
   (unless context
     (alcCloseDevice device)
-    (error 'make-sound-manager "OpenAL Soft could not create a playback context"))
+    (error 'make-sound "OpenAL Soft could not create a playback context"))
   (mixer device context 0))
 
 (define (release-if-idle!)
