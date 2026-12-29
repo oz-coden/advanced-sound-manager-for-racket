@@ -43,7 +43,8 @@ jobs:
         shell: pwsh
         run: |
           Join-Path '${{ steps.msys.outputs.msys2-location }}' 'ucrt64/bin' >> $env:GITHUB_PATH
-      - run: raco pkg install --auto --batch --link --name advanced-sound-manager-for-racket "${{ github.workspace }}"
+      - run: raco pkg install --auto --batch --no-setup --link --name advanced-sound-manager-for-racket "${{ github.workspace }}"
+      - run: raco setup --no-docs --check-pkg-deps --pkgs advanced-sound-manager-for-racket
       - run: raco test -x .
       - name: Import the installed collection from another directory
         working-directory: ${{ runner.temp }}

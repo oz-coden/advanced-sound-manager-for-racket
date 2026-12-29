@@ -2,7 +2,7 @@
 
 (define collection "advanced-sound-manager")
 (define pkg-desc "Controllable, overlapping sound playback with OpenAL Soft and libsndfile")
-(define version "0.1.0")
+(define version "0.1")
 (define pkg-authors '(oz-coden))
 (define license 'MIT)
 (define deps '("base"))
